@@ -28,10 +28,22 @@ router.post('/', async (req, res, next) => {
     const mongoConnection = typeorm.getConnection('mysql')
     const repo = mongoConnection.getRepository("Users")
 
+    // Security fix: Use allowlist for visitor-supplied fields
+    // Only accept safe fields that visitors should be able to set
+    const allowedFields = ['name', 'address']
     const user = {}
-    user.name = req.body.name
-    user.address = req.body.address
-    user.role = req.body.role
+    
+    // Copy only allowlisted fields from request body
+    allowedFields.forEach(field => {
+      if (req.body[field] !== undefined) {
+        user[field] = req.body[field]
+      }
+    })
+    
+    // Security: Assign role server-side only - never trust client input for access levels
+    // Default role for new user registrations
+    user.role = 'user'
+    // Note: To change roles, implement a separate admin-only endpoint with proper authorization
 
     const savedRecord = await repo.save(user)
     console.log("Post has been saved: ", savedRecord)

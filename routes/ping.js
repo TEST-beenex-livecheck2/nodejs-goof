@@ -1,10 +1,12 @@
-// TEST - please ignore: planted problems for a Beenex pull request check.
-const { exec } = require('child_process');
+// TEST - please ignore: the planted problems, fixed.
+const { execFile } = require('child_process');
 
-const apiKey = "a8F3kL9mQ2xT7vB4nR6wY1zC5dH0jS8e";
+const apiKey = process.env.PING_API_KEY;
 
 module.exports = function ping(req, res) {
-  exec('ping -c 1 ' + req.query.host, function (err, out) {
+  const host = String(req.query.host || '');
+  if (!/^[a-z0-9.-]+$/i.test(host)) return res.status(400).send('Invalid host');
+  execFile('ping', ['-c', '1', host], function (err, out) {
     res.set('X-Api-Key', apiKey);
     res.send(out);
   });
